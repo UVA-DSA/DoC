@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DoC: Learning to Defer or Commit for Conversational Diagnosis Prediction</title>
+  <meta name="description" content="DoC learns when to defer and when to commit to a diagnosis during an ongoing medical conversation, optimizing timeliness, first-commit accuracy, and post-commit stability.">
+  <meta name="keywords" content="Conversational Diagnosis Prediction, Learning to Defer, Reinforcement Learning, Emergency Medical Services, Clinical Decision Support">
+  <meta name="author" content="Xueren Ge, Anthony Cortez, Homa Alemzadeh">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="University of Virginia">
+  <meta property="og:title" content="DoC: Learning to Defer or Commit for Timely, Accurate, and Stable Conversational Diagnosis Prediction">
+  <meta property="og:description" content="Learning when to defer and when to commit during ongoing medical conversations.">
+  <meta property="og:url" content="https://uva-dsa.github.io/DoC/">
+  <meta property="og:image" content="https://uva-dsa.github.io/DoC/static/images/conversational_diagnosis_pipeline.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <meta name="citation_title" content="DoC: Learning to Defer or Commit for Timely, Accurate, and Stable Conversational Diagnosis Prediction">
+  <meta name="citation_author" content="Ge, Xueren">
+  <meta name="citation_author" content="Cortez, Anthony">
+  <meta name="citation_author" content="Alemzadeh, Homa">
+  <meta name="citation_publication_date" content="2026">
+
+  <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/doc.css">
+  <script defer src="static/js/doc.js"></script>
+</head>
+<body>
+
+<!-- ============ nav ============ -->
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="sc">DoC</span><span class="dot">.</span></a>
+    <div class="nav-links">
+      <a href="#video">Demo</a>
+      <a href="#problem">Problem</a>
+      <a href="#method">Method</a>
+      <a href="#rewards">Rewards</a>
+      <a href="#results">Results</a>
+      <a href="#study">Clinician study</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ hero ============ -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow"><span class="pulse"></span>Conversational diagnosis prediction for emergency medical services</div>
+    <h1 class="title">
+      <span class="doc">DoC</span>: Learning to <span class="k">D</span>efer <span class="k">o</span>r <span class="k">C</span>ommit
+      <span class="sub">for Timely, Accurate, and Stable Conversational Diagnosis Prediction</span>
+    </h1>
+    <div class="authors">
+      <a href="https://xueren-ge.github.io/" target="_blank" rel="noopener">Xueren Ge</a>
+      <a href="https://med.virginia.edu/bht/trainee/cortez-anthony/" target="_blank" rel="noopener">Anthony Cortez</a>
+      <a href="https://homa-alem.github.io/" target="_blank" rel="noopener">Homa Alemzadeh</a>
+    </div>
+    <div class="affil">
+      <img src="static/images/uva-logo.png" alt="University of Virginia logo">
+    </div>
+    <div class="btns">
+      <!-- TODO: set href and remove aria-disabled once the paper is public -->
+      <a class="btn" href="#" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.6h8v1.6H8v-1.6z"/></svg>
+        Paper <span class="soon">coming soon</span>
+      </a>
+      <!-- TODO: set href and remove aria-disabled once the code is released -->
+      <a class="btn" href="#" aria-disabled="true">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        Code <span class="soon">coming soon</span>
+      </a>
+      <a class="btn ghost" href="#video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        Demo
+      </a>
+      <a class="btn ghost" href="#bibtex">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h4v4H8.5c0 1.7.8 2.8 2.5 3.3V16c-2.9-.5-4-2.6-4-5.5V7zm7 0h4v4h-2.5c0 1.7.8 2.8 2.5 3.3V16c-2.9-.5-4-2.6-4-5.5V7z"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ teaser video ============ -->
+<section class="teaser" id="video">
+  <div class="wrap">
+    <div class="video-card reveal">
+      <video controls muted loop playsinline preload="metadata" poster="static/videos/poster.jpg" aria-label="DoC deferring and then committing during an EMS stroke case">
+        <source src="static/videos/doc_demo.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="video-cap">
+      <b><span class="sc">DoC</span> on an EgoEMS stroke case.</b>
+      While the responders run the stroke assessment, <span class="sc">DoC</span> keeps <span class="tag defer">Defer</span>;
+      at turn 36, as they note a left-sided deficit, it <span class="tag commit">Commits</span> to Stroke / TIA.
+    </p>
+
+    <div class="stats">
+      <div class="stat reveal"><div class="v" data-to="76.7" data-dec="1" data-suf="%">76.7%</div><div class="l">first-commit accuracy, best among post-trained methods</div></div>
+      <div class="stat reveal"><div class="v" data-to="16.4" data-dec="1" data-suf="%">16.4%</div><div class="l">post-commit error, lowest of all methods</div></div>
+      <div class="stat reveal"><div class="v" data-to="79.3" data-dec="1" data-suf="%">79.3%</div><div class="l">deferral accuracy, highest of all methods</div></div>
+      <div class="stat reveal"><div class="v" data-to="1.7" data-dec="1" data-suf="B">1.7B</div><div class="l">parameters, small enough for local deployment</div></div>
+    </div>
+    <p class="stats-note">EMSDialog test set, mean over three runs.</p>
+  </div>
+</section>
+
+<!-- ============ abstract ============ -->
+<section class="sec" style="padding-top:64px">
+  <div class="wrap narrow">
+    <div class="abstract reveal">
+      <h3>Abstract</h3>
+      Conversational diagnosis prediction requires accurate, early, and stable predictions from ongoing clinical dialogue, yet dialogue-level labels do not specify when to commit. We propose a two-phase framework for learning deferral and diagnosis decisions. First, iterative commitment-boundary estimation constructs <span class="sc">Defer</span>/diagnosis supervision without annotated commitment times. Second, <span class="sc">Defer</span>-aware supervised fine-tuning initializes a policy, refined through reinforcement learning with trajectory-level rewards for timeliness, first-commit accuracy, and post-commit stability. On EMSDialog and MediTOD, <span class="sc">DoC</span> commits early, achieving the highest first-commit accuracy among post-trained methods (76.7%/51.2%) and the lowest post-commit error overall (16.4%/48.3%).
+    </div>
+  </div>
+</section>
+
+<!-- ============ problem ============ -->
+<section class="sec soft" id="problem">
+  <div class="wrap">
+    <div class="kicker">The problem</div>
+    <h2 class="h">Defer or commit, at every turn</h2>
+    <p class="lead">At every turn <i>t</i>, the model sees only the dialogue so far and chooses <b><span class="sc">Defer</span></b> or <b style="color:var(--blue)">Commit</b> to a diagnosis. Its first diagnosis is the <em>first commit</em>; from then on, it should stay on that diagnosis.</p>
+
+    <div class="tl-card reveal" id="tl">
+      <p class="swipe">← swipe to see all turns →</p>
+      <div class="tl-scroll"><div class="tl-inner">
+      <div class="tl-top">
+        <div class="tl-note tl-flip" id="tl-flip" style="grid-column:8">flip = unstable</div>
+      </div>
+      <div class="tl-grid">
+        <div class="tl-label">Dialogue</div>
+        <div class="cell u">u<sub>1</sub></div><div class="cell u">u<sub>2</sub></div><div class="cell u">u<sub>3</sub></div><div class="cell u">u<sub>4</sub></div><div class="cell u">u<sub>5</sub></div>
+        <div class="cell u">u<sub>6</sub></div><div class="cell u">u<sub>7</sub></div><div class="cell u">u<sub>8</sub></div><div class="cell u">u<sub>9</sub></div><div class="cell u">u<sub>10</sub></div>
+        <div class="tl-label">Model</div>
+        <div class="cell m D">Defer</div><div class="cell m D">Defer</div><div class="cell m D">Defer</div><div class="cell m D">Defer</div><div class="cell m y">y</div>
+        <div class="cell m y">y</div><div class="cell m n">y′</div><div class="cell m y">y</div><div class="cell m y">y</div><div class="cell m y">y</div>
+      </div>
+      <div class="tl-notes">
+        <div class="tl-note tl-defer" id="tl-defer" style="grid-row:1">deferring = waiting, not refusing</div>
+        <div class="tl-note tl-commit" id="tl-commit" style="grid-column:6 / span 5; grid-row:1; padding-top:4px">↑ first commit</div>
+        <div class="tl-note tl-post" id="tl-post" style="grid-row:2; margin-top:8px">post-commit trajectory: should stay on the same diagnosis</div>
+      </div>
+      </div></div>
+      <div class="props">
+        <div class="prop"><h4><span class="num">1</span>Timely</h4><p>commit as soon as the evidence allows</p></div>
+        <div class="prop"><h4><span class="num">2</span>Accurate</h4><p>the first committed diagnosis is correct</p></div>
+        <div class="prop"><h4><span class="num">3</span>Stable</h4><p>no flips after the first commit</p></div>
+      </div>
+      <p class="fine">Clinician-led and assistive: the model only observes the conversation and never asks questions itself.</p>
+    </div>
+
+    <div class="two wide-left" style="margin-top:56px">
+      <div class="reveal">
+        <h3 style="color:var(--navy);margin:0 0 10px;font-size:22px">Why this is hard</h3>
+        <ul class="bul">
+          <li><b>Labels don't say when.</b> The dialogue-level label does not say <em>when</em> the diagnosis became reliably inferable; training on the final diagnosis at every prefix encourages premature and often wrong commitments.</li>
+          <li><b>The three goals pull against each other.</b> Deferring longer delays assistance, committing earlier risks a wrong first prediction, and a wrong prediction forces a choice between correcting it and staying consistent.</li>
+          <li><b>Off-the-shelf models commit early and flip.</b> On a cardiac arrest dialogue, Qwen3 models commit confidently from the first turns and then keep changing their answer.</li>
+        </ul>
+      </div>
+      <figure class="framed reveal">
+        <img src="static/images/cdp_motivation.png" alt="Qwen3 models on a cardiac arrest dialogue: early, confident commitments followed by repeated flips" loading="lazy">
+        <figcaption><b>Figure 1.</b> Off-the-shelf Qwen3 models on a cardiac arrest dialogue: early, confident commitments followed by repeated flips.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ method ============ -->
+<section class="sec" id="method">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker">Method</div>
+      <h2 class="h">Two phases: build the labels, then train the policy</h2>
+      <p class="lead">No commitment times are annotated, so <span class="sc">DoC</span> first estimates them, then trains a 1.7B policy to defer before them and commit after.</p>
+    </div>
+    <figure class="framed reveal">
+      <img src="static/images/conversational_diagnosis_pipeline.png" alt="Overview of the DoC framework: Phase 1 supervision construction and Phase 2 SFT and RL" loading="lazy">
+      <figcaption><b>Figure 2.</b> Overview of <span class="sc">DoC</span>. <b>Phase 1</b> constructs supervision via (a) topic-based early-evidence boundaries and (b) iterative commitment-boundary estimation. <b>Phase 2</b> trains the policy via (c) <span class="sc">Defer</span>-aware SFT and (d) RL with timeliness, first-commit accuracy, and post-commit stability rewards.</figcaption>
+    </figure>
+
+    <div class="phases">
+      <div class="phase reveal">
+        <div class="ph">Phase 1</div>
+        <h3>Supervision construction</h3>
+        <div class="step"><div class="n">1</div><div><h5>Topic-based early zone</h5><p>Early on (dispatch, introductions, chief complaint), the evidence fits many diagnoses, so a correct guess may reflect class priors. Boundaries are never placed in this zone, and commits there are penalized in RL.</p></div></div>
+        <div class="step"><div class="n">2</div><div><h5>Iterative commitment-boundary estimation</h5><p>A labeler samples 8 diagnoses per prefix; the boundary is the earliest prefix after the early zone from which the share of correct samples reaches and keeps a threshold. The labeler is retrained on post-boundary prefixes and boundaries are re-estimated until validation stops improving.</p></div></div>
+      </div>
+      <div class="phase reveal">
+        <div class="ph">Phase 2</div>
+        <h3>Policy training</h3>
+        <div class="step"><div class="n">3</div><div><h5><span class="sc">Defer</span>-aware SFT</h5><p>The policy imitates <span class="sc">Defer</span> before the boundary and the diagnosis from the boundary on, a reliable starting point.</p></div></div>
+        <div class="step"><div class="n">4</div><div><h5>RL refinement</h5><p>The estimated boundary may be noisy, so the policy samples complete trajectories and is refined with on-policy GRPO, a KL penalty toward the SFT policy, and three trajectory-level rewards (explore them below).</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ rewards (interactive) ============ -->
+<section class="sec soft" id="rewards">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker">Interactive</div>
+      <h2 class="h">How a trajectory is scored</h2>
+      <p class="lead">Each sampled trajectory gets <b>R = R<sub>time</sub> + R<sub>acc</sub> + R<sub>stab</sub></b>. Pick a scenario, or click the turns to build your own trajectory.</p>
+    </div>
+
+    <div class="rx reveal" id="rx">
+      <div class="rx-top">
+        <div class="chips" id="rx-chips"></div>
+        <div class="rx-ctrl">
+          <button class="icon-btn" id="rx-replay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>Replay</button>
+          <button class="icon-btn" id="rx-auto" type="button" aria-pressed="true"><span class="auto-dot on"></span>Auto-tour</button>
+        </div>
+      </div>
+
+      <p class="swipe">← swipe to see all turns →</p>
+      <div class="rx-scroll">
+        <div class="rx-grid" id="rx-grid">
+          <div class="bline te" id="rx-te"><span>t<sub>e</sub></span></div>
+          <div class="bline ts" id="rx-ts"><span>estimated boundary t*</span></div>
+
+          <!-- zones -->
+          <div class="rx-lab">Zones</div>
+          <div class="zone early">early zone</div>
+          <div class="zone mid">mid</div>
+          <div class="zone late">late</div>
+          <div></div><div class="zone never"></div>
+
+          <div class="rx-sp" style="height:8px"></div>
+          <!-- turn labels -->
+          <div></div>
+          <div class="turnlab">u1</div><div class="turnlab">u2</div><div class="turnlab">u3</div><div class="turnlab">u4</div><div class="turnlab">u5</div>
+          <div class="turnlab">u6</div><div class="turnlab">u7</div><div class="turnlab">u8</div><div class="turnlab">u9</div><div class="turnlab">u10</div>
+          <div></div><div class="turnlab">no commit</div>
+
+          <!-- policy -->
+          <div class="rx-lab">Policy<small>click to edit</small></div>
+          <div class="tcell" data-t="1"></div><div class="tcell" data-t="2"></div><div class="tcell" data-t="3"></div><div class="tcell" data-t="4"></div><div class="tcell" data-t="5"></div>
+          <div class="tcell" data-t="6"></div><div class="tcell" data-t="7"></div><div class="tcell" data-t="8"></div><div class="tcell" data-t="9"></div><div class="tcell" data-t="10"></div>
+          <div></div><div class="tcell never" id="rx-never">never</div>
+
+          <!-- first-commit marker -->
+          <div></div>
+          <div class="turnlab firstlab"></div><div class="turnlab firstlab"></div><div class="turnlab firstlab"></div><div class="turnlab firstlab"></div><div class="turnlab firstlab"></div>
+          <div class="turnlab firstlab"></div><div class="turnlab firstlab"></div><div class="turnlab firstlab"></div><div class="turnlab firstlab"></div><div class="turnlab firstlab"></div>
+          <div></div><div></div>
+
+          <!-- timely -->
+          <div class="rx-lab">Timely<small>R<sub>time</sub></small></div>
+          <svg class="timely-svg" id="rx-svg" role="img" aria-label="Timeliness reward as a function of the first-commit turn"></svg>
+
+          <div class="rx-sp"></div>
+          <!-- accurate -->
+          <div class="rx-lab">Accurate<small>R<sub>acc</sub></small></div>
+          <div class="acc-row">
+            <div class="pill ok">✓ <b>correct</b> +1</div>
+            <div class="pill bad">✗ <b>wrong</b> −4.5</div>
+            <div class="pill none"><b>never</b> −1.5</div>
+          </div>
+
+          <div class="rx-sp"></div>
+          <!-- stable -->
+          <div class="rx-lab">Stable<small>R<sub>stab</sub></small></div>
+          <div class="stab"></div><div class="stab"></div><div class="stab"></div><div class="stab"></div><div class="stab"></div>
+          <div class="stab"></div><div class="stab"></div><div class="stab"></div><div class="stab"></div><div class="stab"></div>
+          <div></div><div class="stab-avg" id="rx-stab-avg"></div>
+        </div>
+      </div>
+
+      <div class="rx-bottom">
+        <div class="bars" id="rx-bars">
+          <h4>Reward for this trajectory</h4>
+          <div class="bar" data-k="time"><span class="nm">Timely</span><span class="tr"><span class="fill"></span></span><span class="val"></span></div>
+          <div class="bar" data-k="acc"><span class="nm">Accurate</span><span class="tr"><span class="fill"></span></span><span class="val"></span></div>
+          <div class="bar" data-k="stab"><span class="nm">Stable</span><span class="tr"><span class="fill"></span></span><span class="val"></span></div>
+          <div class="bar total" data-k="total"><span class="nm">Total R</span><span class="tr"><span class="fill"></span></span><span class="val"></span></div>
+        </div>
+        <div class="why" id="rx-why"></div>
+      </div>
+      <p class="rx-help">Click a <span class="sc">Defer</span> turn to commit there · click the first commit to switch y ↔ y′ (correct ↔ wrong) · click later turns to cycle y → y′ → <span class="sc">Defer</span>.<br>
+        Toy dialogue with 10 decision points, t<sub>e</sub> = 2 and t* = 4; reward parameters as in the paper (P = α<sub>1</sub> = α<sub>2</sub> = 1; r<sub>+</sub>, r<sub>−</sub>, r<sub>∅</sub> = 1, −4.5, −1.5).</p>
+    </div>
+
+    <div class="grpo reveal">
+      <span class="box">Sample G = 8 trajectories per dialogue</span><span class="arr">→</span>
+      <span class="box">Score each with R</span><span class="arr">→</span>
+      <span class="box">Group-relative advantage (GRPO) + KL to π<sub>SFT</sub></span><span class="arr">→</span>
+      <span class="box" style="color:var(--orange)"><span class="sc">DoC</span></span>
+    </div>
+
+    <details class="static-fig">
+      <summary>Show the reward figure from the paper</summary>
+      <figure class="framed">
+        <img src="static/images/reward_appendix.png" alt="Schematic of the timeliness, first-commit accuracy and post-commit stability rewards" loading="lazy">
+        <figcaption><b>Figure 3.</b> The three reward terms: (a) timeliness, (b) first-commit accuracy, and (c) post-commit stability.</figcaption>
+      </figure>
+    </details>
+  </div>
+</section>
+
+<!-- ============ results ============ -->
+<section class="sec" id="results">
+  <div class="wrap">
+    <div class="kicker">Results</div>
+    <h2 class="h">Accurate, early, and stable, at 1.7B</h2>
+    <p class="lead">EMSDialog trains on 4,411 synthetic multi-party EMS dialogues and tests on 60 transcribed EMS simulations; MediTOD has 231 two-party history-taking conversations. All post-trained methods fully fine-tune Qwen3-1.7B and decide every two utterances.</p>
+
+    <div class="metrics">
+      <div class="metric"><b>Acc@Cmt ↑</b>accuracy of the first committed diagnosis (never committing counts as wrong)</div>
+      <div class="metric"><b>Acc@1.0 ↑</b>accuracy on the complete dialogue</div>
+      <div class="metric"><b>Earl. ↑</b>first-correct earliness, 1 − first correct prefix / length</div>
+      <div class="metric"><b>Acc@Def ↑</b>deferral accuracy: defer when a forced diagnosis would be wrong, commit when it would be right</div>
+      <div class="metric"><b>PC-Err ↓</b>share of decisions from the first commit on that are not the correct diagnosis</div>
+    </div>
+
+    <div class="table-card reveal">
+      <div class="table-scroll">
+        <table class="res">
+          <thead>
+            <tr class="ds">
+              <th rowspan="2" style="vertical-align:bottom">Method</th>
+              <th colspan="5" class="sep ds-h">EMSDialog</th>
+              <th colspan="5" class="sep ds-h">MediTOD</th>
+            </tr>
+            <tr>
+              <th class="sep">Acc@Cmt↑</th><th>Acc@1.0↑</th><th>Earl.↑</th><th>Acc@Def↑</th><th>PC-Err↓</th>
+              <th class="sep">Acc@Cmt↑</th><th>Acc@1.0↑</th><th>Earl.↑</th><th>Acc@Def↑</th><th>PC-Err↓</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group"><td colspan="11">In-context</td></tr>
+            <tr><td>Qwen3-1.7B</td><td class="sep">10.6<span class="sd">±2.5</span></td><td>4.4<span class="sd">±2.5</span></td><td>5.4<span class="sd">±2.5</span></td><td>50.3<span class="sd">±3.3</span></td><td>86.6<span class="sd">±1.7</span></td><td class="sep">15.9<span class="sd">±1.4</span></td><td>14.0<span class="sd">±2.2</span></td><td>5.5<span class="sd">±2.5</span></td><td>43.8<span class="sd">±1.2</span></td><td>88.0<span class="sd">±4.3</span></td></tr>
+            <tr><td>Qwen3-4B</td><td class="sep">72.8<span class="sd">±1.9</span></td><td>66.1<span class="sd">±1.0</span></td><td>62.8<span class="sd">±4.0</span></td><td>65.0<span class="sd">±2.3</span></td><td>26.1<span class="sd">±2.9</span></td><td class="sep">21.7<span class="sd">±1.4</span></td><td>39.6<span class="sd">±1.7</span></td><td>30.2<span class="sd">±2.7</span></td><td>39.6<span class="sd">±3.3</span></td><td>72.8<span class="sd">±4.4</span></td></tr>
+            <tr><td>Doctor-R1-8B</td><td class="sep">64.4<span class="sd">±2.5</span></td><td>59.4<span class="sd">±1.0</span></td><td>69.9<span class="sd">±2.3</span></td><td>69.7<span class="sd">±2.7</span></td><td>28.2<span class="sd">±2.8</span></td><td class="sep">32.4<span class="sd">±2.2</span></td><td>41.5<span class="sd">±2.2</span></td><td>28.5<span class="sd">±4.4</span></td><td>48.0<span class="sd">±3.9</span></td><td>72.3<span class="sd">±4.2</span></td></tr>
+            <tr class="closed"><td>Claude Opus 5</td><td class="sep"><b>82.8</b><span class="sd">±1.0</span></td><td>80.0<span class="sd">±1.7</span></td><td>71.5<span class="sd">±1.9</span></td><td>77.7<span class="sd">±1.6</span></td><td>17.9<span class="sd">±1.2</span></td><td class="sep"><b>53.6</b><span class="sd">±1.4</span></td><td>55.6<span class="sd">±0.8</span></td><td>36.3<span class="sd">±1.2</span></td><td>56.4<span class="sd">±1.5</span></td><td>52.7<span class="sd">±0.5</span></td></tr>
+            <tr class="closed"><td>GPT-6 Sol</td><td class="sep">75.0<span class="sd">±1.7</span></td><td><b>81.1</b><span class="sd">±1.0</span></td><td><b>75.5</b><span class="sd">±1.6</span></td><td>75.8<span class="sd">±1.7</span></td><td>18.1<span class="sd">±1.1</span></td><td class="sep">48.8<span class="sd">±0.8</span></td><td>51.7<span class="sd">±0.8</span></td><td>38.2<span class="sd">±1.6</span></td><td>57.4<span class="sd">±1.2</span></td><td>53.9<span class="sd">±1.3</span></td></tr>
+            <tr class="group"><td colspan="11">Post-trained (Qwen3-1.7B)</td></tr>
+            <tr><td>ASPIRE</td><td class="sep">71.1<span class="sd">±2.5</span></td><td>63.9<span class="sd">±2.5</span></td><td>48.3<span class="sd">±3.8</span></td><td>57.8<span class="sd">±5.2</span></td><td>28.5<span class="sd">±4.8</span></td><td class="sep">40.1<span class="sd">±2.2</span></td><td>49.3<span class="sd">±1.4</span></td><td>52.7<span class="sd">±5.5</span></td><td>41.8<span class="sd">±4.3</span></td><td>59.2<span class="sd">±5.0</span></td></tr>
+            <tr><td>ESDM</td><td class="sep">67.2<span class="sd">±3.5</span></td><td>70.0<span class="sd">±3.3</span></td><td>52.8<span class="sd">±4.4</span></td><td>72.5<span class="sd">±3.6</span></td><td>30.7<span class="sd">±5.7</span></td><td class="sep">35.3<span class="sd">±2.2</span></td><td>36.2<span class="sd">±1.4</span></td><td>31.9<span class="sd">±2.2</span></td><td>37.0<span class="sd">±1.9</span></td><td>65.2<span class="sd">±2.7</span></td></tr>
+            <tr><td>R-Tuning</td><td class="sep">70.0<span class="sd">±3.3</span></td><td>77.2<span class="sd">±2.5</span></td><td>65.4<span class="sd">±2.8</span></td><td>76.8<span class="sd">±3.1</span></td><td>25.1<span class="sd">±3.1</span></td><td class="sep">47.8<span class="sd">±1.4</span></td><td>43.5<span class="sd">±2.5</span></td><td>38.0<span class="sd">±2.1</span></td><td>58.1<span class="sd">±2.8</span></td><td>64.8<span class="sd">±2.9</span></td></tr>
+            <tr><td>CaRT</td><td class="sep">61.1<span class="sd">±2.5</span></td><td>74.4<span class="sd">±1.0</span></td><td>37.0<span class="sd">±2.2</span></td><td>56.3<span class="sd">±1.9</span></td><td>27.1<span class="sd">±2.2</span></td><td class="sep">35.7<span class="sd">±0.8</span></td><td>57.0<span class="sd">±0.8</span></td><td>38.5<span class="sd">±1.2</span></td><td>40.4<span class="sd">±2.8</span></td><td>60.6<span class="sd">±1.6</span></td></tr>
+            <tr><td>Static Train</td><td class="sep">53.9<span class="sd">±1.0</span></td><td>75.6<span class="sd">±1.0</span></td><td><span class="u">70.1</span><span class="sd">±1.5</span></td><td>74.9<span class="sd">±2.5</span></td><td>24.7<span class="sd">±2.8</span></td><td class="sep">30.0<span class="sd">±3.0</span></td><td>58.0<span class="sd">±1.4</span></td><td><b class="u">54.6</b><span class="sd">±3.3</span></td><td>38.0<span class="sd">±2.1</span></td><td>67.3<span class="sd">±3.1</span></td></tr>
+            <tr><td>Dynamic Train</td><td class="sep">51.1<span class="sd">±3.5</span></td><td>75.0<span class="sd">±1.7</span></td><td>70.0<span class="sd">±3.4</span></td><td>73.8<span class="sd">±3.6</span></td><td>26.9<span class="sd">±4.0</span></td><td class="sep">40.6<span class="sd">±1.4</span></td><td>57.5<span class="sd">±0.8</span></td><td>52.7<span class="sd">±1.4</span></td><td>40.9<span class="sd">±3.8</span></td><td>54.4<span class="sd">±1.2</span></td></tr>
+            <tr class="ours"><td>SFT (<span class="sc">DoC</span>)</td><td class="sep">74.4<span class="sd">±1.0</span></td><td>76.7<span class="sd">±1.7</span></td><td>62.2<span class="sd">±0.9</span></td><td>73.7<span class="sd">±1.8</span></td><td>22.5<span class="sd">±2.8</span></td><td class="sep">50.2<span class="sd">±0.8</span></td><td>58.5<span class="sd">±1.7</span></td><td>33.2<span class="sd">±2.4</span></td><td>56.0<span class="sd">±2.5</span></td><td>51.2<span class="sd">±3.5</span></td></tr>
+            <tr class="ours"><td>SFT + RL (<span class="sc">DoC</span>)</td><td class="sep"><span class="u">76.7</span><span class="sd">±1.7</span></td><td><span class="u">80.0</span><span class="sd">±1.7</span></td><td>66.1<span class="sd">±2.5</span></td><td><b class="u">79.3</b><span class="sd">±2.6</span></td><td><b class="u">16.4</b><span class="sd">±2.8</span></td><td class="sep"><span class="u">51.2</span><span class="sd">±0.8</span></td><td><b class="u">59.4</b><span class="sd">±1.4</span></td><td>38.1<span class="sd">±1.8</span></td><td><b class="u">61.8</b><span class="sd">±2.2</span></td><td><b class="u">48.3</b><span class="sd">±1.7</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-cap"><b>Table 1.</b> Main results (mean ± sample standard deviation over three runs). <b>Bold</b>: best mean overall; <span class="u">underline</span>: best among open-weight models. Closed-source models are included for reference.</div>
+    </div>
+
+    <div class="findings">
+      <div class="finding reveal"><div class="big">≈ frontier</div><h4>Close to Claude Opus 5 at 1.7B</h4><p>First-commit accuracy 76.7% vs. 82.8% on EMSDialog and 51.2% vs. 53.6% on MediTOD; more stable than GPT-6 Sol on EMSDialog (16.4% vs. 18.1% PC-Err), though GPT-6 Sol is earlier.</p></div>
+      <div class="finding reveal"><div class="big">22%</div><h4>Commits early</h4><p>Its accurate first commits arrive at only 22% (EMSDialog) and 38.5% (MediTOD) of dialogue progress.</p></div>
+      <div class="finding reveal"><div class="big">+5.6</div><h4>Defers when it would be wrong</h4><p>Highest deferral accuracy on both datasets (79.3% and 61.8%); RL adds 5.6 and 5.8 points over SFT.</p></div>
+    </div>
+
+    <div class="two">
+      <figure class="framed reveal">
+        <img src="static/images/acc_vs_progress.png" alt="Diagnosis accuracy at fixed dialogue progress for DoC and baselines on EMSDialog and MediTOD" loading="lazy">
+        <figcaption><b>Figure 4.</b> Diagnosis accuracy at fixed dialogue progress (Acc@ρ, seed 42). Stars mark each method's first-commit accuracy at its mean commitment position.</figcaption>
+      </figure>
+      <div class="reveal">
+        <h3 style="color:var(--navy);margin:0 0 12px;font-size:22px">Balancing all three goals</h3>
+        <ul class="bul">
+          <li><b>Best first commit among post-trained methods</b> on both datasets (76.7% / 51.2%), with the <b>lowest post-commit error of all methods</b> (16.4% / 48.3%).</li>
+          <li><b>Stars sit high and to the left:</b> <span class="sc">DoC</span>'s first commits are accurate and come early in the dialogue.</li>
+          <li><b>Small enough to run locally</b>, while staying close to frontier closed-source models.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ablations ============ -->
+<section class="sec soft" id="ablations">
+  <div class="wrap">
+    <div class="kicker">Ablations</div>
+    <h2 class="h">Every piece pulls its weight</h2>
+    <div class="two" style="margin-top:28px">
+      <div class="reveal">
+        <ul class="bul">
+          <li><b>Boundary estimation enables earlier commits.</b> Compared with the most accurate fixed boundary (20% of each dialogue), estimated boundaries let the SFT policy commit much earlier (29.7% vs. 43.4% of dialogue progress) at the same first-commit accuracy; refinement moves commitment to 23.2% while raising accuracy from 73.3% to 75.0%.</li>
+          <li><b>SFT and RL are complementary.</b> RL alone reaches high earliness but low first-commit accuracy (41.7%). Starting from SFT, RL keeps first-commit accuracy at 75.0% while improving earliness (61.7 → 64.5) and post-commit error (22.2% → 18.7%).</li>
+          <li><b>Each reward does its job.</b> Removing the timeliness reward lowers earliness (64.5 → 57.4); removing the stability reward raises post-commit error (18.7% → 24.2%).</li>
+        </ul>
+      </div>
+      <figure class="framed reveal">
+        <img src="static/images/reward_ablation_bars_col.png" alt="Ablations of SFT and RL reward terms on EMSDialog" loading="lazy">
+        <figcaption><b>Figure 5.</b> Ablations of SFT and RL rewards on EMSDialog (seed 42). Dashed lines indicate the full model.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ clinician study ============ -->
+<section class="sec" id="study">
+  <div class="wrap">
+    <div class="kicker">Clinician study</div>
+    <h2 class="h"><span class="sc">DoC</span> vs. an EMT-certified clinician</h2>
+    <p class="lead">The clinician diagnosed the 60 real EMS test dialogues incrementally under the same decision procedure as the models, without seeing model outputs or reference labels, and then rated each <span class="sc">DoC</span> trajectory.</p>
+    <div class="two">
+      <figure class="framed reveal">
+        <img src="static/images/human_eval.png" alt="Clinician study: accuracy versus dialogue progress and clinician ratings of DoC trajectories" loading="lazy">
+        <figcaption><b>Figure 6.</b> Clinician study on the 60 EMSDialog test dialogues. <i>Clinician</i>: the clinician's own diagnoses.</figcaption>
+      </figure>
+      <div class="reveal" id="study-panel">
+        <ul class="bul">
+          <li><b>Early in the dialogue, <span class="sc">DoC</span> ≥ clinician:</b> at least as accurate through the first half of each dialogue (70.0% vs. 61.7% at 30% progress).</li>
+          <li><b>First commits: <span class="sc">DoC</span> more accurate</b> (75.0% vs. 68.3%) with lower post-commit error (18.7% vs. 20.1%), though slightly later (22.0% vs. 19.2% of the dialogue).</li>
+          <li><b>Full dialogue: clinician more accurate</b> (90.0% vs. 80.0%).</li>
+        </ul>
+        <div class="sub-h">Clinician ratings of the 60 <span class="sc">DoC</span> trajectories</div>
+        <div class="ratings">
+          <div class="rbar">
+            <div class="rseg h" data-w="58.33">35 helpful</div>
+            <div class="rseg ne" data-w="8.33">5</div>
+            <div class="rseg ha" data-w="33.33">20 harmful</div>
+          </div>
+          <div class="rlegend"><span><i style="background:var(--green)"></i>helpful 35 (58.3%)</span><span><i style="background:#9CA3AF"></i>neutral 5</span><span><i style="background:var(--red)"></i>harmful 20</span></div>
+        </div>
+        <div class="sub-h">Reasons cited in the 25 non-helpful ratings</div>
+        <div class="reasons">
+          <div class="reason"><span>wrong prediction</span><span class="rt"><span class="rf" data-w="44"></span></span><span class="rn">11</span></div>
+          <div class="reason"><span>commitment timing</span><span class="rt"><span class="rf" data-w="24"></span></span><span class="rn">6</span></div>
+          <div class="reason"><span>non-commitment</span><span class="rt"><span class="rf" data-w="16"></span></span><span class="rn">4</span></div>
+          <div class="reason"><span>post-commit changes</span><span class="rt"><span class="rf" data-w="16"></span></span><span class="rn">4</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ bibtex ============ -->
+<section class="sec bib" id="bibtex">
+  <div class="wrap narrow">
+    <h2 class="h">BibTeX</h2>
+    <div class="bib-box">
+      <button class="copy" id="copy-bib" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button>
+<pre id="bib-code">@misc{ge2026doc,
+  title  = {DoC: Learning to Defer or Commit for Timely, Accurate, and Stable Conversational Diagnosis Prediction},
+  author = {Xueren Ge and Anthony Cortez and Homa Alemzadeh},
+  year   = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© 2026 Xueren Ge, Anthony Cortez, Homa Alemzadeh · University of Virginia</div>
+</footer>
+
+</body>
+</html>
