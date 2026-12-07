@@ -190,7 +190,7 @@
         <div class="ph">Phase 1</div>
         <h3>Supervision construction</h3>
         <div class="step"><div class="n">1</div><div><h5>Topic-based early zone</h5><p>Early on (dispatch, introductions, chief complaint), the evidence fits many diagnoses, so a correct guess may reflect class priors. Boundaries are never placed in this zone, and commits there are penalized in RL.</p></div></div>
-        <div class="step"><div class="n">2</div><div><h5>Iterative commitment-boundary estimation</h5><p>A labeler samples 8 diagnoses per prefix; the boundary is the earliest prefix after the early zone from which the share of correct samples reaches and keeps a threshold. The labeler is retrained on post-boundary prefixes and boundaries are re-estimated until validation stops improving.</p></div></div>
+        <div class="step"><div class="n">2</div><div><h5>Iterative commitment-boundary estimation</h5><p>A labeler samples 8 diagnoses per prefix; the boundary is the earliest prefix after the early zone from which the share of correct samples reaches and keeps a threshold. The labeler is retrained on post-boundary prefixes and boundaries are re-estimated until validation stops improving (watch it below).</p></div></div>
       </div>
       <div class="phase reveal">
         <div class="ph">Phase 2</div>
@@ -198,6 +198,54 @@
         <div class="step"><div class="n">3</div><div><h5><span class="sc">Defer</span>-aware SFT</h5><p>The policy imitates <span class="sc">Defer</span> before the boundary and the diagnosis from the boundary on, a reliable starting point.</p></div></div>
         <div class="step"><div class="n">4</div><div><h5>RL refinement</h5><p>The estimated boundary may be noisy, so the policy samples complete trajectories and is refined with on-policy GRPO, a KL penalty toward the SFT policy, and three trajectory-level rewards (explore them below).</p></div></div>
       </div>
+    </div>
+
+    <!-- animated (b): iterative commitment-boundary estimation -->
+    <div class="be reveal" id="be">
+      <div class="be-head">
+        <div>
+          <div class="be-kicker">Phase 1 · step 2, animated</div>
+          <h3 class="be-h">Iterative commitment-boundary estimation</h3>
+        </div>
+        <div class="be-ctrl">
+          <div class="chips" id="be-chips"></div>
+          <button class="icon-btn" id="be-play" type="button" aria-pressed="true"><span class="auto-dot on"></span><span class="lbl">Pause</span></button>
+        </div>
+      </div>
+      <div class="be-status" id="be-status" aria-live="polite"><span class="ph"></span><span class="tx"></span></div>
+      <p class="swipe">← swipe to see all prefixes →</p>
+      <div class="be-scroll"><div class="be-grid" id="be-grid"></div></div>
+      <div class="be-legend">
+        <span><i class="sw" style="background:var(--blue)"></i>correct sample</span>
+        <span><i class="sw" style="background:var(--red)"></i>wrong sample</span>
+        <span><i class="sw" style="background:#C7CDD8"></i>early zone (never a boundary)</span>
+        <span><i class="sw" style="background:#EBB3B1"></i>q &lt; κ</span>
+        <span><i class="sw" style="background:#A9BEE0"></i>q ≥ κ but drops later (filtered)</span>
+        <span><i class="sw" style="background:var(--navy-3)"></i>q stays ≥ κ</span>
+      </div>
+      <div class="be-bottom">
+        <div class="be-card">
+          <h4>EMSDialog, round by round</h4>
+          <table class="be-tab" id="be-tab">
+            <thead><tr><th>k</th><th>Val acc</th><th>Mean t*/T</th><th>Δ</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="be-card">
+          <h4>Mean boundary (validation)</h4>
+          <svg id="be-chart" viewBox="0 0 320 172" role="img" aria-label="Mean validation boundary per round"></svg>
+        </div>
+        <div class="be-card be-rule">
+          <h4>A round is accepted only if</h4>
+          <ul>
+            <li>validation accuracy does not drop, and</li>
+            <li>the mean boundary moves earlier by more than δ = 0.5 points.</li>
+          </ul>
+          <p>Otherwise stop and keep the last accepted boundaries.</p>
+          <div class="be-take">SFT on the selected (round 3) boundaries commits at <b>23.2%</b> of the dialogue vs. <b>43.4%</b> with a fixed 20% boundary, with Acc@Cmt <b>75.0%</b> vs. 73.3%.</div>
+        </div>
+      </div>
+      <p class="rx-help">Top: a toy dialogue with 12 prefixes and illustrative samples (t<sub>e</sub> = 2; M = 8 samples and κ = 0.75 as in the paper).<br>Bottom: real EMSDialog boundary-estimation results from the paper (seed 42; values in %).</p>
     </div>
   </div>
 </section>

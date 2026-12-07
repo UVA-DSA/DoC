@@ -353,3 +353,234 @@
   window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 })();
+
+/* ---------- Phase 1 (b): iterative commitment-boundary estimation ---------- */
+(() => {
+  const be = document.getElementById('be');
+  if (!be) return;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const T = 12, TE = 2, M = 8, KC = 6;            // 12 prefixes, early zone t_e = 2, kappa = 0.75 -> 6 of 8
+  // Toy dialogue: correct samples (of 8) per prefix, per round (illustrative)
+  const ROUNDS = [
+    [7, 3, 2, 4, 5, 7, 4, 6, 7, 8, 8, 8],
+    [7, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 8],
+    [6, 3, 3, 5, 5, 6, 7, 7, 8, 8, 8, 8],
+    [6, 4, 4, 5, 6, 7, 7, 8, 8, 8, 8, 8],
+    [6, 4, 4, 5, 5, 7, 7, 7, 8, 8, 8, 8],
+  ].map(c => ({ c }));
+  // Real EMSDialog results (paper, seed 42; %)
+  const REAL = [
+    { acc: 80.6, p: 26.8, d: null },
+    { acc: 82.4, p: 24.9, d: -1.9 },
+    { acc: 85.2, p: 23.5, d: -1.4 },
+    { acc: 86.5, p: 22.5, d: -1.0 },
+    { acc: 85.8, p: 23.0, d: 0.5 },
+  ];
+  const SEL = 3, REJ = 4;
+  const tstar = c => { for (let t = TE + 1; t <= T; t++) if (c.slice(t - 1).every(v => v >= KC)) return t; return T; };
+  ROUNDS.forEach(r => { r.ts = tstar(r.c); });
+
+  // fixed per-prefix order deciding which samples are wrong (so improvements flip only a few squares)
+  let seed = 11;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const ORDER = Array.from({ length: T }, () => {
+    const a = [0, 1, 2, 3, 4, 5, 6, 7];
+    for (let i = 7; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  });
+
+  /* build grid */
+  const grid = $('#be-grid');
+  const R12 = Array.from({ length: T }, (_, i) => i + 1);
+  grid.innerHTML =
+    `<div class="bline te" id="be-te"><span>t<sub>e</sub></span></div>` +
+    `<div class="bline ts off" id="be-ts"><span id="be-ts-lab">t*</span></div>` +
+    `<div></div><div class="zone early" style="grid-column:2 / span ${TE}">early zone</div><div style="grid-column:${TE + 2} / span ${T - TE}"></div>` +
+    `<div class="rx-lab">Prefix</div>` + R12.map(t => `<div class="turnlab">x<sub>${t}</sub></div>`).join('') +
+    `<div class="rx-lab">Labeler f<sub id="be-fk">0</sub><small>8 samples per prefix</small></div>` +
+      R12.map(() => `<div class="smp">${'<i class="sq"></i>'.repeat(M)}</div>`).join('') +
+    `<div class="rx-lab">Correct rate q<small>κ = 0.75 (6 of 8)</small></div>` +
+      `<div class="qbars" id="be-bars"><div class="kappa"><span>κ</span></div>` +
+      R12.map(() => `<div class="bcol"><span class="bnum"></span><span class="bfill"></span></div>`).join('') + `</div>` +
+    `<div></div><div class="tail off" id="be-tail">q ≥ κ from here to the end</div>` +
+    `<div class="rx-lab" id="be-lab">Retrain f<sub>1</sub> on</div>` + R12.map(() => `<div class="lc blank"></div>`).join('');
+
+  const smps = $$('.smp', grid), bcols = $$('.bcol', grid), lcs = $$('.lc', grid), labs = $$('.turnlab', grid);
+  const bars = $('#be-bars'), tail = $('#be-tail'), tsLine = $('#be-ts'), tsLab = $('#be-ts-lab');
+  const status = $('#be-status'), stPh = $('.ph', status), stTx = $('.tx', status);
+
+  // table
+  const tbody = $('#be-tab tbody');
+  const fmtD = d => d == null ? '–' : (d < 0 ? '−' : '+') + Math.abs(d).toFixed(1);
+  tbody.innerHTML = REAL.map((r, k) => `<tr id="be-r${k}"><td>${k}</td><td>${r.acc.toFixed(1)}</td><td>${r.p.toFixed(1)}</td><td>${fmtD(r.d)}</td><td class="vd"></td></tr>`).join('');
+  const rows = $$('tr', tbody);
+
+  /* geometry */
+  let gx = null;
+  function layout() {
+    const g = grid.getBoundingClientRect(), L = labs.map(l => l.getBoundingClientRect());
+    gx = t => (L[t - 2].right + L[t - 1].left) / 2 - g.left;   // x between prefix t-1 and t
+    $('#be-te').style.left = gx(TE + 1) + 'px';
+    if (cur) setBoundary(cur.ts, !tsLine.classList.contains('off'), cur.k, true);
+  }
+
+  /* renderers */
+  let cur = null;
+  function setSamples(c, pulse) {
+    smps.forEach((el, t) => {
+      const wrong = new Set(ORDER[t].slice(0, M - c[t]));
+      [...el.children].forEach((sq, m) => {
+        const cls = 'sq ' + (wrong.has(m) ? 'w' : 'c');
+        if (pulse && !reduce) {
+          sq.className = 'sq pulse';
+          setTimeout(() => { sq.className = cls; }, 40 * t + 25 * m);
+        } else sq.className = cls;
+      });
+    });
+  }
+  function setBars(c, ts, on) {
+    bars.classList.toggle('on', on);
+    bcols.forEach((el, i) => {
+      const t = i + 1, q = c[i] / M, f = $('.bfill', el);
+      f.className = 'bfill ' + (t <= TE ? 'early' : c[i] < KC ? 'low' : t < ts ? 'spike' : 'ok');
+      f.style.height = on ? (q * 88) + 'px' : '0px';
+      $('.bnum', el).textContent = c[i] + '/8';
+    });
+  }
+  function setBoundary(ts, on, k, instant) {
+    if (instant) tsLine.style.transition = 'none';
+    tsLine.style.left = gx(ts) + 'px';
+    tsLine.classList.toggle('off', !on);
+    tsLab.innerHTML = k == null ? 'estimated boundary t*' : `t*<sup>(${k})</sup> = x<sub>${ts}</sub>`;
+    if (instant) { void tsLine.offsetWidth; tsLine.style.transition = ''; }
+    if (on) {
+      if (tail.dataset.ts !== String(ts)) {
+        tail.classList.add('off');
+        setTimeout(() => { tail.style.gridColumn = `${ts + 1} / ${T + 2}`; tail.dataset.ts = ts; tail.classList.remove('off'); }, instant ? 0 : 200);
+      } else tail.classList.remove('off');
+    } else tail.classList.add('off');
+  }
+  function setLabels(mode, ts, k) {
+    $('#be-lab').innerHTML = mode === 'sft' ? 'SFT targets<small>Defer before t*, diagnosis from t*</small>'
+      : k === REJ ? 'No retraining<small>round rejected</small>'
+      : `Retrain f<sub>${k + 1}</sub> on<small>prefixes from t* onward</small>`;
+    lcs.forEach((el, i) => {
+      const t = i + 1;
+      if (mode === 'none') { el.className = 'lc blank'; el.textContent = ''; return; }
+      const before = t < ts;
+      const cls = mode === 'sft' ? (before ? 'D' : 'y') : (before ? 'x' : 'y');
+      const txt = mode === 'sft' ? (before ? 'Defer' : 'y') : (before ? '×' : 'y');
+      if (reduce) { el.className = 'lc ' + cls; el.textContent = txt; }
+      else { el.className = 'lc blank'; el.textContent = ''; setTimeout(() => { el.className = 'lc ' + cls; el.textContent = txt; }, 45 * i); }
+    });
+  }
+  function setTable(r, verdict) {
+    rows.forEach((tr, k) => {
+      const done = k < r || (k === r && verdict);
+      tr.className = (k > r ? 'future' : '') + (k === r ? ' cur' : '') + (r > REJ && k === SEL ? ' sel' : '') + (done && k === REJ ? ' rej' : '');
+      const vd = $('.vd', tr);
+      vd.className = 'vd' + (done ? (k === REJ ? ' no' : ' ok') : '');
+      vd.textContent = !done ? '' : k === 0 ? 'start' : k === REJ ? '✗ stop' : (r > REJ && k === SEL ? '✓ kept' : '✓');
+    });
+  }
+  function setChart(r, verdict) {
+    const last = verdict ? Math.min(r, REJ) : r - 1;
+    const X = k => 44 + k * 64, Y = p => 18 + (27.5 - p) / 5.5 * 116;
+    let h = '';
+    [27, 25, 23].forEach(v => { h += `<line class="gl" x1="36" x2="312" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="30" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`; });
+    REAL.forEach((_, k) => { h += `<text class="tk" x="${X(k)}" y="166" text-anchor="middle">k=${k}</text>`; });
+    const acc = REAL.slice(0, Math.min(last, SEL) + 1).map((r, k) => `${X(k)},${Y(r.p)}`);
+    if (acc.length > 1) h += `<polyline class="ln" points="${acc.join(' ')}"/>`;
+    if (last >= REJ) h += `<line class="ln rej" x1="${X(SEL)}" y1="${Y(REAL[SEL].p)}" x2="${X(REJ)}" y2="${Y(REAL[REJ].p)}"/>`;
+    for (let k = 0; k <= last; k++) {
+      const isNew = k === last && verdict && r <= REJ ? ' new' : '';
+      if (k === REJ) h += `<circle class="pt rej${isNew}" cx="${X(k)}" cy="${Y(REAL[k].p)}" r="5"/><text class="ann" x="${X(k)}" y="${Y(REAL[k].p) - 12}" text-anchor="middle" fill="var(--red)">later ✗</text>`;
+      else h += `<circle class="pt${isNew}" cx="${X(k)}" cy="${Y(REAL[k].p)}" r="4.5"/><text class="tk" x="${X(k)}" y="${Y(REAL[k].p) - 10}" text-anchor="middle">${REAL[k].p}</text>`;
+    }
+    if (r > REJ) h += `<circle class="sel new" cx="${X(SEL)}" cy="${Y(REAL[SEL].p)}" r="9"/><text class="ann" x="${X(SEL)}" y="${Y(REAL[SEL].p) + 24}" text-anchor="middle" fill="var(--orange)">selected</text>`;
+    $('#be-chart').innerHTML = h;
+  }
+  function setStatus(tag, text, cls = '') {
+    status.className = 'be-status ' + cls;
+    stPh.textContent = tag;
+    stTx.innerHTML = text;
+  }
+
+  /* one frame of the story */
+  const PH = ['sample', 'score', 'boundary', 'check', 'retrain'];
+  function show(step, instant) {
+    const out = step.ph === 'out', k = out ? SEL : step.k, R = ROUNDS[k], pi = out ? 9 : PH.indexOf(step.ph);
+    cur = { ts: R.ts, k: out ? null : k };
+    $('#be-fk').textContent = k;
+    setSamples(R.c, step.ph === 'sample' && !instant);
+    setBars(R.c, R.ts, pi >= 1);
+    setBoundary(R.ts, pi >= 2, out ? null : k, instant);
+    setLabels(out ? 'sft' : (pi >= 4 ? 'retrain' : 'none'), R.ts, k);
+    setTable(out ? REJ + 1 : k, pi >= 3);
+    setChart(out ? REJ + 1 : k, pi >= 3);
+    const r = REAL[k];
+    if (out) setStatus('Output', `Keep round ${SEL}'s boundaries: <b>Defer</b> before t*, the <b>diagnosis</b> from t* on. This is the SFT data.`, 'out');
+    else if (step.ph === 'sample') setStatus(`Round ${k} · sample`, k === 0 ? 'Labeler f<sub>0</sub>, trained on complete dialogues, samples 8 diagnoses at every prefix.' : `The retrained labeler f<sub>${k}</sub> samples 8 diagnoses at every prefix.`);
+    else if (step.ph === 'score') setStatus(`Round ${k} · score`, 'q = the share of the 8 samples that match the dialogue\'s diagnosis.');
+    else if (step.ph === 'boundary') setStatus(`Round ${k} · boundary`, `t* = x<sub>${R.ts}</sub>: the earliest prefix after the early zone from which q <b>stays</b> ≥ κ. Early-zone hits and spikes that drop back don't count.`);
+    else if (step.ph === 'check') {
+      if (k === 0) setStatus('Round 0 · start', `On real EMSDialog validation data, round-0 boundaries sit at <b>${r.p}%</b> of the dialogue on average.`, 'good');
+      else if (k === REJ) setStatus(`Round ${k} · rejected`, `Validation accuracy drops (${REAL[k - 1].acc} → ${r.acc}) and the boundary moves later (+${r.d} pts). <b>Stop.</b>`, 'bad');
+      else setStatus(`Round ${k} · accepted`, `Validation accuracy ${REAL[k - 1].acc} → ${r.acc}; mean boundary ${REAL[k - 1].p}% → ${r.p}% (${fmtD(r.d)} pts).`, 'good');
+    } else setStatus(`Round ${k} · retrain`, `Train f<sub>${k + 1}</sub> only on prefixes from t* onward (earlier ones are left out), then estimate again.`);
+  }
+
+  /* timeline */
+  const STEPS = [];
+  ROUNDS.forEach((_, k) => PH.forEach(ph => { if (!(k === REJ && ph === 'retrain')) STEPS.push({ k, ph }); }));
+  STEPS.push({ ph: 'out' });
+  const DUR = { sample: 1900, score: 1500, boundary: 2300, check: 2500, retrain: 2100, out: 6000 };
+  let idx = 0, playing = !reduce, visible = false, timer = null;
+
+  // chips
+  const chipsBox = $('#be-chips');
+  const CH = [...ROUNDS.map((_, k) => ({ name: `Round ${k}`, i: STEPS.findIndex(s => s.k === k && s.ph === (k === REJ ? 'check' : 'retrain')) })),
+              { name: 'Output', i: STEPS.length - 1 }];
+  CH.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = c.name;
+    b.addEventListener('click', () => { setPlaying(false); go(c.i, true); });
+    chipsBox.appendChild(b);
+  });
+  const chips = $$('.chip', chipsBox);
+  const syncChips = () => {
+    const s = STEPS[idx], ci = s.ph === 'out' ? CH.length - 1 : s.k;
+    chips.forEach((c, i) => c.classList.toggle('on', i === ci));
+  };
+
+  function go(i, instant) {
+    idx = i; show(STEPS[idx], instant); syncChips();
+    clearTimeout(timer);
+    if (playing && visible) timer = setTimeout(() => go((idx + 1) % STEPS.length), DUR[STEPS[idx].ph]);
+  }
+  const playBtn = $('#be-play');
+  function setPlaying(on) {
+    playing = on;
+    playBtn.setAttribute('aria-pressed', on);
+    $('.auto-dot', playBtn).classList.toggle('on', on);
+    $('.lbl', playBtn).textContent = on ? 'Pause' : 'Play';
+    clearTimeout(timer);
+    if (on && visible) timer = setTimeout(() => go((idx + 1) % STEPS.length), 600);
+  }
+  playBtn.addEventListener('click', () => setPlaying(!playing));
+
+  new IntersectionObserver(es => es.forEach(e => {
+    const was = visible; visible = e.isIntersecting;
+    if (visible && !was && playing) go(idx === STEPS.length - 1 ? 0 : idx);
+    if (!visible) clearTimeout(timer);
+  }), { threshold: 0.3 }).observe(be);
+
+  layout();
+  go(reduce ? STEPS.length - 1 : 0, true);
+  let rt = null;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+})();
